@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Production Optimization Map</title>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --white: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      
+      /* Theme Colors */
+      --l1: #0284c7;    /* Layer 1: Model (Blue) */
+      --l1-bg: #f0f9ff;
+      --l2: #059669;    /* Layer 2: Serving (Emerald) */
+      --l2-bg: #ecfdf5;
+      --l3: #ea580c;    /* Layer 3: Engine (Orange) */
+      --l3-bg: #fff7ed;
+      
+      --pipeline: #6366f1; /* Center (Indigo) */
+      --pipe-bg: linear-gradient(145deg, #e0e7ff 0%, #ede9fe 100%);
+      --outcome: #334155;  /* Outcomes (Slate) */
+      --conn: #cbd5e1;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; padding: 40px 20px; color: var(--text); line-height: 1.5; }
+    .canvas { max-width: 1180px; margin: 0 auto; position: relative; z-index: 2; }
+
+    /* Titles & Hook */
+    .title-block { text-align: center; margin-bottom: 24px; }
+    .title-block h1 { font-size: 32px; font-weight: 900; letter-spacing: -0.8px; color: #0f172a; margin-bottom: 8px;}
+    .title-block p { font-size: 16px; color: var(--muted); font-weight: 500; }
+
+    .hook-callout { background: linear-gradient(to right, #fffbeb, #fef3c7); border: 1px solid #fde68a; border-radius: 12px; padding: 20px 24px; margin: 0 auto 48px; max-width: 760px; text-align: center; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.08); position: relative; overflow: hidden; }
+    .hook-callout::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: #f59e0b; }
+    .hook-header { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 800; color: #b45309; margin-bottom: 8px; }
+    .hook-header i { font-size: 22px; color: #f59e0b; }
+    .hook-callout p { font-size: 14px; color: #92400e; font-weight: 500; margin-bottom: 0; line-height: 1.6; }
+
+    /* Main Grid */
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: 340px 50px 300px 50px 340px;
+      gap: 24px 0; 
+      align-items: stretch;
+    }
+
+    /* Cards */
+    .part-card { border-radius: 16px; padding: 24px; border: 1.5px solid; background: var(--white); box-shadow: 0 4px 12px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: center; transition: all 0.3s ease; position: relative; }
+    .part-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(0,0,0,0.06); }
+    .part-card.l1 { border-color: #bae6fd; }
+    .part-card.l1:hover { box-shadow: 0 12px 24px rgba(2, 132, 199, 0.1); }
+    .part-card.l2 { border-color: #a7f3d0; }
+    .part-card.l2:hover { box-shadow: 0 12px 24px rgba(5, 150, 105, 0.1); }
+    .part-card.l3 { border-color: #fed7aa; }
+    .part-card.l3:hover { box-shadow: 0 12px 24px rgba(234, 88, 12, 0.1); }
+    .part-card.outcome-card { border-style: dashed; border-color: #cbd5e1; background: #f8fafc; }
+
+    .part-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 20px; padding: 6px 14px 6px 10px; font-size: 11px; font-weight: 800; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; align-self: flex-start; }
+    .l1 .part-badge { background: var(--l1); color: #fff; }
+    .l2 .part-badge { background: var(--l2); color: #fff; }
+    .l3 .part-badge { background: var(--l3); color: #fff; }
+    .outcome-card .part-badge { background: var(--outcome); color: #fff; }
+
+    .part-title { font-size: 16px; font-weight: 800; margin-bottom: 16px; color: var(--text); }
+    
+    .part-items { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+    .part-items li { font-size: 12.5px; line-height: 1.5; color: var(--muted); display: flex; align-items: flex-start; gap: 10px; }
+    .part-items li i { font-size: 18px; margin-top: 1px; flex-shrink: 0; } 
+    .part-items li span { flex-grow: 1; } 
+    
+    .l1 .part-items li i { color: var(--l1); }
+    .l2 .part-items li i { color: var(--l2); }
+    .l3 .part-items li i { color: var(--l3); }
+    .outcome-card .part-items li i { color: var(--outcome); }
+
+    /* Metric Pills for Outcomes */
+    .metric-wrapper { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .metric-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #e2e8f0; color: #334155; }
+    .metric-pill.success { background: #dcfce7; color: #166534; }
+    .metric-pill.primary { background: #e0e7ff; color: #3730a3; }
+
+    /* Pipeline Component */
+    .pipeline-box {
+      grid-column: 3;
+      grid-row: 1 / span 3;
+      margin: 0 10px;
+      border: 2px solid #818cf8;
+      background: var(--pipe-bg);
+      border-radius: 24px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 12px 32px rgba(99, 102, 241, 0.12);
+      position: relative;
+    }
+    
+    .pipeline-header { font-size: 13px; font-weight: 800; color: var(--pipeline); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; display: flex; align-items: center; gap: 6px; background: #fff; padding: 8px 20px; border-radius: 24px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1); }
+
+    .pipe-node { background: var(--white); border: 1px solid #c7d2fe; border-radius: 14px; padding: 16px; width: 100%; max-width: 210px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.04); position: relative; z-index: 2; transition: transform 0.2s; }
+    .pipe-node:hover { transform: scale(1.03); border-color: var(--pipeline); }
+    .pipe-node i.main-icon { font-size: 28px; margin-bottom: 8px; display: block; color: var(--pipeline); }
+    .pipe-node .label { font-size: 14px; font-weight: 800; color: var(--text); }
+    .pipe-node .sublabel { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    .pill { background: var(--text); color: #fff; border-radius: 24px; padding: 10px 24px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 2;}
+    .pill.out { background: var(--pipeline); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25); }
+
+    /* Flowing Arrows */
+    @keyframes flowDash {
+      from { stroke-dashoffset: 12; }
+      to { stroke-dashoffset: 0; }
+    }
+    .flowing-line { stroke-dasharray: 6 6; animation: flowDash 0.8s linear infinite; }
+    .flow-arrow-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+    .vert-arrow { display: flex; justify-content: center; align-items: center; height: 36px; color: #818cf8; }
+
+    /* Decision Matrix (NEW) */
+    .decision-matrix { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .matrix-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+    .matrix-card .engine-logo { width: 44px; height: 44px; border-radius: 10px; background: var(--l3-bg); color: var(--l3); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; flex-shrink: 0; }
+    .matrix-card h4 { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+    .matrix-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    /* Bottom Theory Panel */
+    .bottom-panel { margin-top: 24px; background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
+    .panel-header { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .panel-header i { color: var(--l1); font-size: 24px; }
+    .panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .panel-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .panel-box h5 { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+    .panel-box p { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    .bg-grid { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: radial-gradient(var(--border) 1px, transparent 1px); background-size: 24px 24px; opacity: 0.6; z-index: 1; pointer-events: none; }
+
+    @media (max-width: 1024px) {
+      .diagram-grid { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+      .pipeline-box { grid-column: 1; grid-row: auto; width: 100%; max-width: 440px; margin: 0 auto; padding: 24px; gap: 16px; }
+      .flow-arrow-container { display: none; }
+      .decision-matrix { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<div class="canvas">
+  <div class="title-block">
+    <h1>Agentic LLM Production Architecture</h1>
+    <p>The Three-Layer Map for Scaling RAG Pipelines & Beating VRAM Bottlenecks</p>
+  </div>
+
+  <div class="hook-callout">
+    <div class="hook-header">
+      <i class="ph-fill ph-warning-circle"></i>
+      The Production Reality Check
+    </div>
+    <p>Models look blazing fast in local testing but crawl under real user traffic. The secret to scaling isn't buying more A100s—it's mastering the <b>Great VRAM War</b> across your Model, Serving, and Engine layers.</p>
+  </div>
+
+  <div class="diagram-grid">
+
+    <!-- ================= ROW 1: MODEL LAYER ================= -->
+    <div class="part-card l1" style="grid-column: 1; grid-row: 1;">
+      <div class="part-badge"><i class="ph-bold ph-cpu"></i> LAYER 1</div>
+      <div class="part-title">Model-Level Optimization</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-arrows-in"></i> <span><b>Quantization (AWQ/GPTQ):</b> Shrinks weights by 4x, allowing massive 70B models to fit on fewer GPUs.</span></li>
+        <li><i class="ph-bold ph-fast-forward"></i> <span><b>Speculative Decoding:</b> A tiny draft model guesses upcoming tokens, accelerating decode speed 2-3x.</span></li>
+        <li><i class="ph-bold ph-memory"></i> <span><b>Paged KV Cache:</b> Eliminates VRAM fragmentation, unlocking maximum batching.</span></li>
+      </ul>
+    </div>
+
+    <div class="flow-arrow-container" style="grid-column: 2; grid-row: 1; color: var(--l1);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <!-- ================= CENTER: PIPELINE (Spans all rows) ================= -->
+    <div class="pipeline-box">
+      <div class="pipeline-header">
+        <i class="ph-bold ph-server"></i> Inference Pipeline
+      </div>
+      
+      <div class="pill"><i class="ph-bold ph-user"></i> Incoming Request</div>
+      
+      <div class="vert-arrow">
+        <svg width="24" height="36" viewBox="0 0 24 36" fill="none">
+          <line x1="12" y1="0" x2="12" y2="30" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+          <polygon points="8,28 12,36 16,28" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <div class="pipe-node">
+        <i class="ph-fill ph-git-branch main-icon"></i>
+        <div class="label">Admission Control</div>
+        <div class="sublabel">Routing & Traffic lanes</div>
+      </div>
+      
+      <div class="vert-arrow">
+        <svg width="24" height="36" viewBox="0 0 24 36" fill="none">
+          <line x1="12" y1="0" x2="12" y2="30" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+          <polygon points="8,28 12,36 16,28" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <div class="pipe-node">
+        <i class="ph-fill ph-database main-icon"></i>
+        <div class="label">RAG Context Prefix</div>
+        <div class="sublabel">Fetch shared embeddings</div>
+      </div>
+
+      <div class="vert-arrow">
+        <svg width="24" height="36" viewBox="0 0 24 36" fill="none">
+          <line x1="12" y1="0" x2="12" y2="30" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+          <polygon points="8,28 12,36 16,28" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <div class="pipe-node">
+        <i class="ph-fill ph-brain main-icon"></i>
+        <div class="label">LLM Engine Decode</div>
+        <div class="sublabel">Token generation</div>
+      </div>
+
+      <div class="vert-arrow">
+        <svg width="24" height="36" viewBox="0 0 24 36" fill="none">
+          <line x1="12" y1="0" x2="12" y2="30" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+          <polygon points="8,28 12,36 16,28" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <div class="pill out"><i class="ph-bold ph-chat-circle-text"></i> Streamed Response</div>
+    </div>
+
+    <!-- ================= ROW 1: OUTCOME ================= -->
+    <div class="flow-arrow-container" style="grid-column: 4; grid-row: 1; color: var(--conn);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="part-card outcome-card" style="grid-column: 5; grid-row: 1;">
+      <div class="part-badge"><i class="ph-bold ph-check-circle"></i> VRAM FREED</div>
+      <div class="part-title">Maximum Concurrency</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-check"></i> <span>Dynamic KV paging and weight reduction ends VRAM fragmentation.</span></li>
+      </ul>
+      <div class="metric-wrapper">
+        <div class="metric-pill success"><i class="ph-bold ph-arrow-up"></i> 4x Batch Capacity</div>
+        <div class="metric-pill primary"><i class="ph-bold ph-currency-dollar"></i> Half GPU Spend</div>
+      </div>
+    </div>
+
+
+    <!-- ================= ROW 2: SERVING LAYER ================= -->
+    <div class="part-card l2" style="grid-column: 1; grid-row: 2;">
+      <div class="part-badge"><i class="ph-bold ph-traffic-signal"></i> LAYER 2</div>
+      <div class="part-title">Serving System Design</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-split-horizontal"></i> <span><b>Traffic Lanes:</b> Isolate interactive queries from background batch jobs.</span></li>
+        <li><i class="ph-bold ph-x-circle"></i> <span><b>Cancel-on-Disconnect:</b> Immediately free GPU resources if a client drops.</span></li>
+        <li><i class="ph-bold ph-thermometer-hot"></i> <span><b>Cold Start Fix:</b> Use <code>minReplicaCount: 2</code> so load spikes don't trigger 60s cold boots.</span></li>
+      </ul>
+    </div>
+
+    <div class="flow-arrow-container" style="grid-column: 2; grid-row: 2; color: var(--l2);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="flow-arrow-container" style="grid-column: 4; grid-row: 2; color: var(--conn);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <!-- ================= ROW 2: OUTCOME ================= -->
+    <div class="part-card outcome-card" style="grid-column: 5; grid-row: 2;">
+      <div class="part-badge"><i class="ph-bold ph-check-circle"></i> STABLE QUEUES</div>
+      <div class="part-title">Predictable P99 Latency</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-check"></i> <span>Live chat remains snappy. Background jobs process without starving the cluster.</span></li>
+      </ul>
+      <div class="metric-wrapper">
+        <div class="metric-pill success"><i class="ph-bold ph-arrow-down"></i> 0% OOM Crashes</div>
+        <div class="metric-pill primary"><i class="ph-bold ph-clock"></i> Flat P99 Spikes</div>
+      </div>
+    </div>
+
+
+    <!-- ================= ROW 3: ENGINE LAYER ================= -->
+    <div class="part-card l3" style="grid-column: 1; grid-row: 3;">
+      <div class="part-badge"><i class="ph-bold ph-engine"></i> LAYER 3</div>
+      <div class="part-title">Implementation Engine</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-wrench"></i> <span><b>vLLM:</b> The generalist default with best-in-class continuous batching.</span></li>
+        <li><i class="ph-bold ph-share-network"></i> <span><b>SGLang:</b> RadixAttention natively caches shared-prefixes for blazing fast RAG.</span></li>
+        <li><i class="ph-bold ph-gauge"></i> <span><b>TensorRT-LLM:</b> Maximum compiled throughput for strict NVIDIA latency SLAs.</span></li>
+      </ul>
+    </div>
+
+    <div class="flow-arrow-container" style="grid-column: 2; grid-row: 3; color: var(--l3);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="flow-arrow-container" style="grid-column: 4; grid-row: 3; color: var(--conn);">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
+        <line x1="0" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" class="flowing-line"/>
+        <polygon points="32,6 39,10 32,14" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <!-- ================= ROW 3: OUTCOME ================= -->
+    <div class="part-card outcome-card" style="grid-column: 5; grid-row: 3;">
+      <div class="part-badge"><i class="ph-bold ph-check-circle"></i> RAW SPEED</div>
+      <div class="part-title">Optimized TTFT</div>
+      <ul class="part-items">
+        <li><i class="ph-bold ph-check"></i> <span>Smart KV caching across engines ensures 500+ token system prompts are never recomputed.</span></li>
+      </ul>
+      <div class="metric-wrapper">
+        <div class="metric-pill success"><i class="ph-bold ph-lightning"></i> Sub-300ms TTFT</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= THE DECISION MATRIX (NEW FOR LINKEDIN) ================= -->
+  <div class="decision-matrix">
+    <div class="matrix-card">
+      <div class="engine-logo"><i class="ph-bold ph-check-square-offset"></i></div>
+      <div>
+        <h4>Default Choice: vLLM</h4>
+        <p>Best for generalist production, diverse models, and Multi-LoRA setups.</p>
+      </div>
+    </div>
+    <div class="matrix-card">
+      <div class="engine-logo" style="background:#f0fdf4; color:#16a34a;"><i class="ph-bold ph-tree-structure"></i></div>
+      <div>
+        <h4>RAG Heavy: SGLang</h4>
+        <p>RadixAttention gives ~30% higher throughput on shared system prompts.</p>
+      </div>
+    </div>
+    <div class="matrix-card">
+      <div class="engine-logo" style="background:#eff6ff; color:#2563eb;"><i class="ph-bold ph-cpu"></i></div>
+      <div>
+        <h4>Latency SLA: TRT-LLM</h4>
+        <p>Highest raw peak throughput on NVIDIA GPUs, requires AOT compilation.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BOTTOM PANEL: THE THEORY ================= -->
+  <div class="bottom-panel">
+    <div class="panel-header">
+      <i class="ph-fill ph-book-open-text"></i> The Core Mechanics: Winning the Great VRAM War
+    </div>
+    <div class="panel-grid">
+      <div class="panel-box">
+        <h5>1. Prefill Phase (Reading)</h5>
+        <p>The model processes the prompt. This is <b>compute-intensive</b> and highly parallel. Bottlenecks here mean your RAG context is too massive.</p>
+      </div>
+      <div class="panel-box">
+        <h5>2. Decode Phase (Generating)</h5>
+        <p>The model generates tokens sequentially. This is <b>memory-bandwidth bound</b>. Unoptimized GPUs sit at 10% utilization waiting for VRAM data.</p>
+      </div>
+      <div class="panel-box" style="background: #fffbeb; border-color: #fde68a;">
+        <h5 style="color: #b45309;">3. The KV Cache Tug-of-War</h5>
+        <p>To generate tokens, the model saves past states. <b>Model Weights vs. KV Cache</b> constantly fight for VRAM. Unmanaged, it eats all memory.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
